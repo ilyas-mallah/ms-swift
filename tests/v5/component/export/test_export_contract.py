@@ -361,3 +361,18 @@ def test_force_eager_encoding_for_cached_dataset(base_model):
     configs = _configs(base_model, to_cached_dataset=True)
     _force_eager_encoding_for_cached_dataset(configs)
     assert configs['dataset_config'].lazy_tokenize is False
+
+
+def test_qlora_checkpoint_does_not_request_quantization(tmp_path):
+    from swift.dev.cli.export import parse_export_configs
+
+    ckpt_dir = tmp_path / 'checkpoint-1'
+    ckpt_dir.mkdir()
+    (ckpt_dir / 'args.json').write_text('{"quant_method": "bnb", "quant_bits": 4, "swift_version": "5.0.0"}')
+
+    argv = ['--adapters', str(ckpt_dir), '--merge_lora', 'true']
+    config = parse_export_configs(argv)['quantize_config']
+    assert (config.quant_method, config.quant_bits) == (None, None)
+
+    config = parse_export_configs(argv + ['--quant_method', 'bnb', '--quant_bits', '8'])['quantize_config']
+    assert (config.quant_method, config.quant_bits) == ('bnb', 8)

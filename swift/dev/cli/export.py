@@ -31,6 +31,10 @@ def parse_export_configs(argv: Optional[List[str]] = None, *, command: str = 'ex
              'checkpoint_config', 'quantize_config', 'convert_config', 'tuner_config', 'runtime_config',
              'megatron_config', 'moe_config')
     result = dict(zip(names, configs))
+    # The quantization in the checkpoint is how it was trained, not a request to quantize the export.
+    quantize_config = result['quantize_config']
+    for name in {'quant_method', 'quant_bits'} - quantize_config._explicit_fields:
+        setattr(quantize_config, name, None)
     # `swift export --backend megatron` is the single Megatron export entry (there is no separate
     # `megatron export` command): pin the runtime prerequisites the mcore convert path needs.
     if result['distributed_config'].backend == 'megatron':
