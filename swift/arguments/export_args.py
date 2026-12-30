@@ -89,7 +89,10 @@ class ExportArguments(MergeArguments, BaseArguments):
     def load_args_from_ckpt(self) -> None:
         if self.to_cached_dataset:
             return
+        # The quantization in the checkpoint is how it was trained, not a request to quantize the export.
+        quant_method, quant_bits = self.quant_method, self.quant_bits
         super().load_args_from_ckpt()
+        self.quant_method, self.quant_bits = quant_method, quant_bits
 
     def _init_output_dir(self):
         if self.output_dir is None:
